@@ -1,7 +1,7 @@
 # VidyaSetu — Digital Library & Knowledge Sharing Platform for Government Schools
 
   
-**Problem Statement:** - Digital Library and Knowledge Sharing Platform for Government Schools
+**Problem Statement:** - Digital Library and Knowledge Sharing Platform for the educational resources for Government Schools 
 
 ## Overview
 VidyaSetu is a lightweight, **student-first, offline-capable** digital library and knowledge-sharing platform engineered for government schools across low-bandwidth and rural regions.
