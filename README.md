@@ -1,1 +1,1 @@
-# digital-library-VidyaSetu
+# Digital-Library-VidyaSetu
