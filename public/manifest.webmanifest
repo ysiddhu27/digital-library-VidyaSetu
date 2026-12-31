@@ -1,0 +1,18 @@
+{
+  "name": "VidyaSetu — Government School Digital Library",
+  "short_name": "VidyaSetu",
+  "description": "Offline-first multilingual digital library and knowledge sharing platform for government schools (Team Quad Core · PS 39).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#0F5C56",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

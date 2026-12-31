@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+    --font-serif: 'Source Serif 4', 'Noto Sans Devanagari', 'Noto Sans Kannada', Georgia, serif;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #faf8f4;
+    color: #1c2434;
+    overflow-x: hidden;
+  }
+}
+
+.font-reader {
+  font-family: var(--font-serif);
+}
+
+/* Lite Mode — reduces visual chrome and animations for low-end devices & slow networks */
+.lite-mode * {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  box-shadow: none !important;
+}
+
+.lite-mode .decorative-gradient {
+  background: #0f5c56 !important;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d6cfc2;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b8af9e;
+}
+
+/* Subtle paper grain feel on reading surface */
+.paper-surface {
+  background-color: #fcf9f2;
+  background-image: radial-gradient(rgba(15, 92, 86, 0.03) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
