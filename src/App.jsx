@@ -11,6 +11,8 @@ import {
   Globe,
   HardDrive,
   Home,
+  LogIn,
+  LogOut,
   Menu,
   MessageSquare,
   RefreshCw,
@@ -20,6 +22,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  User,
   Wifi,
   WifiOff,
   X,
@@ -36,6 +39,7 @@ import {
   INITIAL_TEACHER_RESOURCES,
   SUBJECTS,
 } from './data/libraryData';
+import AuthPage from './components/AuthPage';
 import BookCard from './components/BookCard';
 import BookReader from './components/BookReader';
 import QuizCenter from './components/QuizCenter';
@@ -44,6 +48,36 @@ import TeacherHub from './components/TeacherHub';
 import AdminDashboard from './components/AdminDashboard';
 
 const STORAGE_KEY = 'vidyasetu_state_v1';
+
+const DEFAULT_ACCOUNTS = [
+  {
+    id: 'acc-student-1',
+    name: 'Aarav M.',
+    identifier: 'aarav@school.in',
+    password: '1234',
+    role: 'student',
+    grade: 8,
+    school: 'GHS Tumakuru Rural',
+  },
+  {
+    id: 'acc-teacher-1',
+    name: 'Ramesh Gowda',
+    identifier: 'ramesh@school.in',
+    password: '1234',
+    role: 'teacher',
+    grade: 8,
+    school: 'GHS Tumakuru Rural',
+  },
+  {
+    id: 'acc-admin-1',
+    name: 'Siddhu (DEO)',
+    identifier: 'deo@district.gov.in',
+    password: '1234',
+    role: 'admin',
+    grade: 8,
+    school: 'District Education Office',
+  },
+];
 
 function loadSavedState() {
   try {
@@ -58,10 +92,26 @@ function loadSavedState() {
 export default function App() {
   const saved = useMemo(() => loadSavedState(), []);
 
-  const [role, setRole] = useState('student');
-  const [activeTab, setActiveTab] = useState('home');
+  const [accounts, setAccounts] = useState(saved?.accounts || DEFAULT_ACCOUNTS);
+  const [sessionUser, setSessionUser] = useState(saved?.sessionUser || null);
+  const [guestMode, setGuestMode] = useState(saved?.guestMode || false);
+  const [authScreenMode, setAuthScreenMode] = useState('signin');
+  const [showAuthScreen, setShowAuthScreen] = useState(
+    !(saved?.sessionUser || saved?.guestMode)
+  );
+
+  const [role, setRole] = useState(saved?.sessionUser?.role || 'student');
+  const [activeTab, setActiveTab] = useState(
+    saved?.sessionUser?.role === 'teacher'
+      ? 'teacherHub'
+      : saved?.sessionUser?.role === 'admin'
+      ? 'analytics'
+      : 'home'
+  );
   const [lang, setLang] = useState(saved?.lang || 'en');
-  const [studentGrade, setStudentGrade] = useState(saved?.studentGrade || 8);
+  const [studentGrade, setStudentGrade] = useState(
+    saved?.sessionUser?.grade || saved?.studentGrade || 8
+  );
   const [liteMode, setLiteMode] = useState(saved?.liteMode || false);
   const [simulatedOffline, setSimulatedOffline] = useState(false);
   const [browserOffline, setBrowserOffline] = useState(
@@ -119,6 +169,9 @@ export default function App() {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
+          accounts,
+          sessionUser,
+          guestMode,
           lang,
           studentGrade,
           liteMode,
@@ -136,6 +189,9 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [
+    accounts,
+    sessionUser,
+    guestMode,
     lang,
     studentGrade,
     liteMode,
@@ -184,6 +240,44 @@ export default function App() {
     if (nextRole === 'student') setActiveTab('home');
     else if (nextRole === 'teacher') setActiveTab('teacherHub');
     else setActiveTab('analytics');
+  };
+
+  const handleSignIn = (account) => {
+    setSessionUser(account);
+    setGuestMode(false);
+    setShowAuthScreen(false);
+    if (account.grade) setStudentGrade(account.grade);
+    handleRoleSwitch(account.role || 'student');
+    notify(`Welcome back, ${account.name}!`, 'success');
+  };
+
+  const handleSignUp = (newAccountPayload) => {
+    const newAccount = {
+      id: `acc-${Date.now()}`,
+      ...newAccountPayload,
+    };
+    setAccounts((prev) => [newAccount, ...prev]);
+    setSessionUser(newAccount);
+    setGuestMode(false);
+    setShowAuthScreen(false);
+    if (newAccount.grade) setStudentGrade(newAccount.grade);
+    handleRoleSwitch(newAccount.role || 'student');
+    notify(`Account created! Welcome to VidyaSetu, ${newAccount.name}.`, 'success');
+  };
+
+  const handleContinueGuest = () => {
+    setSessionUser(null);
+    setGuestMode(true);
+    setShowAuthScreen(false);
+    handleRoleSwitch('student');
+  };
+
+  const handleSignOut = () => {
+    setSessionUser(null);
+    setGuestMode(false);
+    setAuthScreenMode('signin');
+    setShowAuthScreen(true);
+    notify('Signed out safely.', 'info');
   };
 
   const getBookProgress = (book) => {
@@ -284,7 +378,8 @@ export default function App() {
       body,
       subject,
       grade,
-      author: role === 'teacher' ? 'Ramesh Gowda' : 'Aarav M.',
+      author:
+        sessionUser?.name || (role === 'teacher' ? 'Ramesh Gowda' : 'Aarav M.'),
       role: role === 'teacher' ? 'Teacher' : 'Student',
       time: 'Just now',
       upvotes: 1,
@@ -311,7 +406,9 @@ export default function App() {
                 ...p.answers,
                 {
                   id: `ans-${Date.now()}`,
-                  author: isTeacher ? 'Ramesh Gowda' : 'Aarav M.',
+                  author:
+                    sessionUser?.name ||
+                    (isTeacher ? 'Ramesh Gowda' : 'Aarav M.'),
                   role: isTeacher ? 'Teacher' : 'Student',
                   verified: isTeacher,
                   time: 'Just now',
@@ -340,7 +437,7 @@ export default function App() {
     const newRes = {
       id: `tr-${Date.now()}`,
       ...payload,
-      author: 'Ramesh Gowda',
+      author: sessionUser?.name || 'Ramesh Gowda',
       upvotes: 1,
       downloads: 0,
       sizeKb: Math.max(64, Math.min(180, Math.round(payload.summary.length * 0.9))),
@@ -471,6 +568,40 @@ export default function App() {
       : recommendedBooks[0] || books[0];
   const dailyGoalDone = Math.min(3, completedChapters.length);
   const dailyGoalPct = Math.round((dailyGoalDone / 3) * 100);
+  const activeDisplayName = sessionUser?.name ? sessionUser.name.split(' ')[0] : 'Aarav';
+
+  if (showAuthScreen) {
+    return (
+      <>
+        <AuthPage
+          lang={lang}
+          onChangeLang={setLang}
+          t={t}
+          accounts={accounts}
+          initialMode={authScreenMode}
+          onSignIn={handleSignIn}
+          onSignUp={handleSignUp}
+          onContinueGuest={handleContinueGuest}
+        />
+        {toast && (
+          <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+            <div
+              className={`px-4 py-3 rounded-2xl shadow-lg border text-xs font-semibold flex items-center gap-2.5 ${
+                toast.tone === 'success'
+                  ? 'bg-[#0F5C56] text-white border-[#0F5C56]'
+                  : toast.tone === 'warning'
+                  ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/50'
+                  : 'bg-[#1C2434] text-white border-[#1C2434]'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{toast.message}</span>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#1C2434]">
@@ -609,6 +740,37 @@ export default function App() {
                 </button>
               ))}
             </div>
+
+            {/* Account / Sign In / Sign Out */}
+            {sessionUser ? (
+              <div className="flex items-center gap-1.5">
+                <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#FAF8F4] border border-[#E7E2D8] text-[11px] font-bold text-[#1C2434]">
+                  <User className="w-3.5 h-3.5 text-[#0F5C56]" />
+                  {sessionUser.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  title={t.auth.signOut}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E7E2D8] bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-[11px] font-bold text-[#5A6478] transition cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{t.auth.signOut}</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthScreenMode('signin');
+                  setShowAuthScreen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F5C56] text-white text-[11px] font-bold hover:bg-[#0B4843] transition cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{t.auth.signIn}</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -779,7 +941,7 @@ export default function App() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">
                         <Sparkles className="w-3.5 h-3.5 text-[#FDE047]" />
-                        {t.welcomeStudent}
+                        {t.welcomePrefix}, {activeDisplayName}
                       </span>
 
                       <label className="inline-flex items-center gap-2 text-xs font-semibold bg-black/20 px-3 py-1 rounded-full">
